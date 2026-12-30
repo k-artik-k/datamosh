@@ -5,6 +5,7 @@ type SourceKind = 'none' | 'camera' | 'video';
 
 const FPS = 30;
 const FRAME_US = Math.round(1_000_000 / FPS);
+const RING_MAX = 8;
 
 function r16(n: number): number {
   return Math.max(64, Math.round(n / 16) * 16);
@@ -47,7 +48,9 @@ export default function LiveMosh() {
   const needKeyRef = useRef(true);
   const decoderReadyRef = useRef(false);
   const lastDeltaRef = useRef<Uint8Array | null>(null);
+  const ringRef = useRef<Uint8Array[]>([]);
   const pulseCounterRef = useRef(0);
+  const cutBurstRef = useRef(0);
 
   // Recording refs
   const recOutRef = useRef<Output | null>(null);
@@ -63,14 +66,16 @@ export default function LiveMosh() {
   const [melt, setMelt] = useState(false);
   const [hold, setHold] = useState(false);
   const [pulse, setPulse] = useState(false);
+  const [scramble, setScramble] = useState(false);
+  const [mirror, setMirror] = useState(true);
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const [recUrl, setRecUrl] = useState<string | null>(null);
   const [status, setStatus] = useState('Choose a camera or video to start real-time H.264 datamoshing.');
   const [error, setError] = useState('');
 
-  const modeRef = useRef({ melt: false, hold: false, pulse: false });
-  modeRef.current = { melt, hold, pulse };
+  const modeRef = useRef({ melt: false, hold: false, pulse: false, scramble: false, mirror: true });
+  modeRef.current = { melt, hold, pulse, scramble, mirror };
 
   const stopRecording = useCallback(async () => {
     if (!recActiveRef.current) return;
@@ -119,6 +124,8 @@ export default function LiveMosh() {
     decoderRef.current = null;
     decoderReadyRef.current = false;
     lastDeltaRef.current = null;
+    ringRef.current = [];
+    cutBurstRef.current = 0;
     needKeyRef.current = true;
     frameNumRef.current = 0;
 
@@ -149,6 +156,20 @@ export default function LiveMosh() {
       }
     };
   }, [stopRecording, teardownPipeline]);
+
+  const snapPng = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || sourceKind === 'none') return;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `datamosh-frame-${Date.now()}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
+  }, [sourceKind]);
 
   const startLoop = useCallback(async (srcW: number, srcH: number, kind: SourceKind) => {
     const canvas = canvasRef.current;
@@ -188,17 +209,25 @@ export default function LiveMosh() {
           })
         );
       } catch {
-        // Recover cleanly on next frame if hardware decoder rejected a replayed delta.
         needKeyRef.current = true;
       }
     };
 
     const decoder = new VideoDecoder({
       output: (frame) => {
+        ctx.save();
+        if (kind === 'camera' && modeRef.current.mirror) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
         ctx.drawImage(frame, 0, 0, w, h);
+        ctx.restore();
         frame.close();
         if (recActiveRef.current && recSrcRef.current && !recBusyRef.current) {
-          const ts = Math.max(recLastTsRef.current + 1 / 120, (performance.now() - recStartTsRef.current) / 1000);
+          const ts = Math.max(
+            recLastTsRef.current + 1 / 120,
+            (performance.now() - recStartTsRef.current) / 1000
+          );
           recLastTsRef.current = ts;
           recBusyRef.current = true;
           recSrcRef.current
@@ -229,13 +258,26 @@ export default function LiveMosh() {
         const buf = new Uint8Array(chunk.byteLength);
         chunk.copyTo(buf);
 
-        const { hold: isHold, pulse: isPulse } = modeRef.current;
+        const { hold: isHold, pulse: isPulse, scramble: isScramble } = modeRef.current;
         if (chunk.type === 'delta' && buf.byteLength > 24 && !isHold) {
           lastDeltaRef.current = buf;
+          const ring = ringRef.current;
+          ring.push(buf);
+          if (ring.length > RING_MAX) ring.shift();
         }
 
+        if (cutBurstRef.current > 0 && lastDeltaRef.current && chunk.type !== 'key') {
+          cutBurstRef.current--;
+          pushToDecoder('delta', lastDeltaRef.current);
+          return;
+        }
         if (isHold && lastDeltaRef.current && chunk.type !== 'key') {
           pushToDecoder('delta', lastDeltaRef.current);
+          return;
+        }
+        if (isScramble && ringRef.current.length >= 2 && chunk.type !== 'key') {
+          const idx = Math.floor(Math.random() * ringRef.current.length);
+          pushToDecoder('delta', ringRef.current[idx]);
           return;
         }
         if (isPulse && lastDeltaRef.current && chunk.type !== 'key') {
@@ -269,9 +311,14 @@ export default function LiveMosh() {
       if (!enc || enc.state !== 'configured' || !vid || vid.readyState < 2) return;
       if (enc.encodeQueueSize >= 4) return;
 
-      const { melt: isMelt, hold: isHold, pulse: isPulse } = modeRef.current;
+      const { melt: isMelt, hold: isHold, pulse: isPulse, scramble: isScramble } = modeRef.current;
       const autoRefresh =
-        !isMelt && !isHold && !isPulse && frameNumRef.current > 0 && frameNumRef.current % (FPS * 2) === 0;
+        !isMelt &&
+        !isHold &&
+        !isPulse &&
+        !isScramble &&
+        frameNumRef.current > 0 &&
+        frameNumRef.current % (FPS * 2) === 0;
       const forceKey = needKeyRef.current || autoRefresh;
       needKeyRef.current = false;
 
@@ -363,7 +410,7 @@ export default function LiveMosh() {
     }
   };
 
-  // Live keyboard triggers: M melt, H hold, P pulse, R/Space reset keyframe
+  // Live keyboard triggers: M melt, H hold, P pulse, X scramble, C burst cut, S snap PNG, R/Space reset
   useEffect(() => {
     if (sourceKind === 'none') return;
     const onKey = (e: KeyboardEvent) => {
@@ -373,16 +420,21 @@ export default function LiveMosh() {
       if (k === 'm') setMelt((v) => !v);
       else if (k === 'h') setHold((v) => !v);
       else if (k === 'p') setPulse((v) => !v);
+      else if (k === 'x') setScramble((v) => !v);
+      else if (k === 'c') cutBurstRef.current = 10;
+      else if (k === 's') snapPng();
       else if (k === 'r' || e.key === ' ') {
         e.preventDefault();
         setHold(false);
         setPulse(false);
+        setScramble(false);
+        cutBurstRef.current = 0;
         needKeyRef.current = true;
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sourceKind]);
+  }, [sourceKind, snapPng]);
 
   return (
     <section className="live-wrap">
@@ -404,6 +456,15 @@ export default function LiveMosh() {
             e.target.value = '';
           }}
         />
+        {sourceKind === 'camera' && (
+          <button
+            type="button"
+            className="icon"
+            onClick={() => setMirror((v) => !v)}
+          >
+            {mirror ? 'Mirrored' : 'Normal'}
+          </button>
+        )}
         {sourceKind !== 'none' && (
           <button
             type="button"
@@ -414,6 +475,7 @@ export default function LiveMosh() {
               setMelt(false);
               setHold(false);
               setPulse(false);
+              setScramble(false);
               setStatus('Stopped.');
             }}
           >
@@ -431,7 +493,7 @@ export default function LiveMosh() {
         <canvas ref={canvasRef} className={sourceKind === 'none' ? 'live-hidden' : ''} />
         {sourceKind === 'none' && (
           <div className="live-empty">
-            Live real-time H.264 encoder → decoder loop. Pick Camera or Load video to play with motion live.
+            Live real-time H.264 encoder → decoder loop. Pick Camera or Load video to trigger melts, smears, and scrambles on the fly.
           </div>
         )}
       </div>
@@ -464,14 +526,36 @@ export default function LiveMosh() {
           </button>
           <button
             type="button"
+            className={scramble ? 'primary' : ''}
+            onClick={() => setScramble((v) => !v)}
+            title="Randomly shuffles recent motion deltas for live chaos"
+          >
+            Scramble (X)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              cutBurstRef.current = 10;
+            }}
+            title="Fire a quick 10-frame motion burst on demand"
+          >
+            Burst (C)
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setHold(false);
               setPulse(false);
+              setScramble(false);
+              cutBurstRef.current = 0;
               needKeyRef.current = true;
             }}
             title="Insert a clean keyframe to snap back to crisp video"
           >
             Reset (R)
+          </button>
+          <button type="button" onClick={snapPng} title="Save current glitched frame as PNG (S)">
+            Snap PNG
           </button>
           <button
             type="button"

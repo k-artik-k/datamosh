@@ -105,6 +105,9 @@ All effects preserve frame count (`out.length === slice.length`), keep frame `0`
 | Effect | Algorithm Inside `[s, e)` |
 | --- | --- |
 | `classic-melt` | Keeps P-frames untouched; replaces every non-anchor `'key'` packet with the next available `'delta'` inside the slice (or `prevDelta`). |
+| `echo-melt` | Drops cut keyframes AND repeats post-cut deltas in a burst for explosive blooming scene transitions. |
+| `freeze-drift` | Holds delta frames near-still while gently leaking a fresh real delta every `stride` frames (`5–17`). |
+| `heartbeat` | Alternates crisp real deltas with sustained smear bursts of `bestDelta` on a fixed pulse (`period = 10..18`). |
 | `glide` | Repeats `bestDelta` for the first `40%–100%` of the range (`holdLen`), then resumes normal deltas. |
 | `bloom` | Inserts a burst of `4 + intensity * min(len, 50)` copies of `bestDelta`, then plays the rest of the slice's deltas. |
 | `water-bloom` | Every `every` frames (`3–8`), inserts `1–4` copies of the current delta packet, truncating cleanly at `len`. |

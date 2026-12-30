@@ -343,6 +343,7 @@ footer a {
 .tl-clips-lane {
   height: 36px;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .tl-clip {
@@ -448,6 +449,35 @@ footer a {
   flex-wrap: wrap;
 }
 
+.tl-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preset-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.audio-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.speed-sel {
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
 /* Range Editor & Effect Picker */
 .range-editor {
   margin: 0;
@@ -466,7 +496,7 @@ footer a {
   margin: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -630,6 +660,14 @@ button:hover:not(:disabled),
   border-color: var(--text);
 }
 
+button:focus-visible,
+.btn-link:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
 button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -787,7 +825,9 @@ button.rec-active {
 
 .dl-group {
   display: flex;
+  align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 520px) {

@@ -15,10 +15,17 @@ interface TimelineProps {
   playheadSec: number | null;
   motionBins?: number[];
   disabled?: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onAutoMosh?: () => void;
+  onDragStart?: () => void;
   onSeek: (sec: number) => void;
   onSelectRange: (id: string | null) => void;
   onUpdateRange: (id: string, patch: Partial<MoshRange>) => void;
   onAddRange: (atSec?: number, effect?: MoshRange['effect']) => void;
+  onDuplicateRange?: (id: string) => void;
   onRemoveRange: (id: string) => void;
 }
 
@@ -46,10 +53,17 @@ export function Timeline({
   playheadSec,
   motionBins,
   disabled = false,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  onAutoMosh,
+  onDragStart,
   onSeek,
   onSelectRange,
   onUpdateRange,
   onAddRange,
+  onDuplicateRange,
   onRemoveRange,
 }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -207,6 +221,7 @@ export function Timeline({
     if (disabled || e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
+    onDragStart?.();
     const w = trackRef.current?.getBoundingClientRect().width || trackW;
     onSelectRange(r.id);
     dragRef.current = {
@@ -270,6 +285,39 @@ export function Timeline({
               </button>
             )}
           </div>
+          {onUndo && onRedo && (
+            <div className="tl-zoom">
+              <button
+                type="button"
+                className="icon"
+                title="Undo (Ctrl+Z)"
+                disabled={disabled || !canUndo}
+                onClick={onUndo}
+              >
+                ↶
+              </button>
+              <button
+                type="button"
+                className="icon"
+                title="Redo (Ctrl+Y)"
+                disabled={disabled || !canRedo}
+                onClick={onRedo}
+              >
+                ↷
+              </button>
+            </div>
+          )}
+          {onAutoMosh && (
+            <button
+              type="button"
+              className="icon"
+              disabled={disabled}
+              title="Automatically place tasteful datamosh ranges across your cuts and clips"
+              onClick={onAutoMosh}
+            >
+              Auto-mosh
+            </button>
+          )}
           {uncoveredCut !== undefined && (
             <button
               type="button"
@@ -361,8 +409,16 @@ export function Timeline({
             })}
           </div>
 
-          {/* Clips Lane */}
-          <div className="tl-lane tl-clips-lane">
+          {/* Clips Lane (click anywhere to jump playhead) */}
+          <div
+            className="tl-lane tl-clips-lane"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+              onSeek(frac * safeTotal);
+            }}
+          >
             {spans.map(({ clip, index, startSec, endSec }) => (
               <div
                 key={clip.id}
@@ -414,17 +470,30 @@ export function Timeline({
       {/* Tiny selected-range hint bar */}
       <div className="tl-foot">
         <span className="status">
-          Drag edges to trim · Drag body to move (snaps to cuts &amp; playhead) · Double-click to add · Delete removes selected
+          Drag edges to trim · Drag body to move · Click clips to seek · Ctrl+Z undo · Delete removes selected
         </span>
         {selectedRangeId && (
-          <button
-            type="button"
-            className="icon"
-            disabled={disabled}
-            onClick={() => onRemoveRange(selectedRangeId)}
-          >
-            Remove selected
-          </button>
+          <div className="tl-foot-actions">
+            {onDuplicateRange && (
+              <button
+                type="button"
+                className="icon"
+                disabled={disabled}
+                title="Duplicate selected range (Ctrl+D)"
+                onClick={() => onDuplicateRange(selectedRangeId)}
+              >
+                Duplicate
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon"
+              disabled={disabled}
+              onClick={() => onRemoveRange(selectedRangeId)}
+            >
+              Remove selected
+            </button>
+          </div>
         )}
       </div>
     </section>

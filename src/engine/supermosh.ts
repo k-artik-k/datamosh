@@ -614,6 +614,66 @@ export function applySupermoshRanges(
         break;
       }
 
+      case 'echo-melt': {
+        // Drops cut keyframes AND repeats post-cut deltas for explosive blooming transitions.
+        const burst = Math.max(2, Math.round(4 + inten * 14));
+        const anchorIdx = cutPos >= 0 ? cutPos : 0;
+        let injected = 0;
+        for (let i = 0; i < len; i++) {
+          const p = slice[i];
+          if (i === 0 && keepFirstAnchor) {
+            out.push(p);
+          } else if (i >= anchorIdx && injected < burst) {
+            out.push({ data: bestDelta.data, type: 'delta', duration: p.duration });
+            injected++;
+          } else if (p.type === 'key') {
+            const nextD = slice.slice(i + 1).find((x) => x.type === 'delta') ?? bestDelta;
+            out.push({ data: nextD.data, type: 'delta', duration: p.duration });
+          } else {
+            out.push(p);
+          }
+        }
+        break;
+      }
+
+      case 'freeze-drift': {
+        // Holds pixels near-frozen while gently leaking real delta frames every `stride` slots.
+        const stride = Math.max(3, Math.round(5 + inten * 12));
+        let held = prevDelta;
+        for (let i = 0; i < len; i++) {
+          if (i === 0 && keepFirstAnchor) {
+            out.push(slice[0]);
+            continue;
+          }
+          const d = toDelta(slice[i]);
+          if (i % stride === 0) {
+            held = { data: d.data, type: 'delta', duration: d.duration };
+            out.push(d);
+          } else {
+            out.push({ data: held.data, type: 'delta', duration: slice[i].duration });
+          }
+        }
+        break;
+      }
+
+      case 'heartbeat': {
+        // Alternates crisp real motion with intense smear surges on a hypnotic pulse.
+        const period = Math.max(6, Math.round(18 - inten * 8));
+        const surgeLen = Math.max(2, Math.round(period * (0.35 + inten * 0.3)));
+        for (let i = 0; i < len; i++) {
+          if (i === 0 && keepFirstAnchor) {
+            out.push(slice[0]);
+            continue;
+          }
+          if (i % period >= period - surgeLen) {
+            out.push({ data: bestDelta.data, type: 'delta', duration: slice[i].duration });
+          } else {
+            out.push(toDelta(slice[i]));
+          }
+        }
+        break;
+      }
+
       case 'glide': {
         const holdLen = Math.max(2, Math.round(len * (0.4 + inten * 0.6)));
         for (let i = 0; i < len; i++) {
@@ -980,15 +1040,16 @@ export async function renderSupermosh(
 
   let audioBuffer: AudioBuffer | null = null;
   let audioLabel = options.compatPass ? 'Muted' : 'Muted (raw splice)';
-  if (options.compatPass && options.audioMode === 'auto') {
-    onProgress(0.75, 'Syncing audio / generating glitch track…');
+  if (options.compatPass && options.audioMode !== 'mute') {
+    onProgress(0.75, 'Syncing audio / generating track…');
     try {
       const built = await buildSyncedAudioBuffer(
         clips,
         exactClipDurations,
         exactRanges,
         totalDur,
-        options.seed
+        options.seed,
+        options.audioMode
       );
       audioBuffer = built.audioBuffer;
       audioLabel = built.label;

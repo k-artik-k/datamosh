@@ -7,14 +7,15 @@ Everything runs locally in your browser — no uploads, no backend server, and n
 ## Features
 
 - **Real H.264 packet datamoshing** — splices encoded I-frame and P-frame packets directly instead of simulating glitches with Canvas filters.
-- **12 effects with live previews** — `classic-melt`, `glide`, `bloom`, `water-bloom`, `stretch`, `pulse`, `overlap`, `reverse`, `invert-pairs`, `jiggle`, `random`, and `kill-big`, complete with synthesized looping flipbook previews inside the effect picker.
+- **15 effects with live previews** — `classic-melt`, `echo-melt`, `glide`, `bloom`, `water-bloom`, `freeze-drift`, `stretch`, `pulse`, `heartbeat`, `overlap`, `reverse`, `invert-pairs`, `jiggle`, `random`, and `kill-big`, complete with synthesized looping flipbook previews inside the effect picker.
 - **Videos and still images** — combine any number of videos and images; images convert to 8-second clips (editable `1–30s`) with optional subtle motion presets (`zoom-in`, `zoom-out`, `drift-right`, `drift-left`, `static`).
 - **Frame-accurate 30 fps CFR timeline** — normalizes clips to constant 30 fps, remaps ranges onto exact encoded cut frames, inserts **Clean exit** recovery keyframes so glitches never bleed into untouched clips, and renders a subtle motion-energy sparkline inside the clip track.
-- **Live real-time datamosh mode** — switch to the **Live** tab for a real WebCodecs H.264 encoder → decoder loopback using your webcam or a looping video (`Melt`, `Hold`, `Pulse`, `Reset`, and `.mp4` recording).
-- **Lightweight bundle** — imports only video demuxers (`MP4`, `QTFF`, `MATROSKA`, `WEBM`) and lazy-loads Live mode (zero WASM downloads).
-- **Synced audio** — preserves original clip audio (with linear resampling to 48 kHz), synthesizes a subtle ambient bed for silent videos and images, and applies range-locked stutter, bitcrush, and tick effects.
+- **Live real-time datamosh mode** — switch to the **Live** tab for a real WebCodecs H.264 encoder → decoder loopback using your webcam or a looping video (`Melt`, `Hold`, `Pulse`, `Scramble`, `Burst`, `Reset`, `Mirror`, `Snap PNG`, and `.mp4` recording).
+- **Lightweight bundle** — imports only video demuxers (`MP4`, `QTFF`, `MATROSKA`, `WEBM`), lazy-loads Live mode, and splits `react`/`mediabunny` chunks with zero WASM downloads.
+- **6 synced audio styles + instant preview** — choose `Auto`, `Original only (clean)`, `VHS Tape Hiss`, `8-bit Bitcrush`, `Dark Sub Drone`, `Glitch Beat / Stutter`, or `Mute`, and audition styles immediately with **Listen**.
+- **Fast workflow** — one-click **Auto-mosh**, **Quick style** presets (`Clean cuts`, `VHS chaos`, `Slow liquid`, `Rhythmic stutter`), **Undo/Redo** (`Ctrl+Z`/`Ctrl+Y`), **Duplicate** (`Ctrl+D`), preview speed (`0.5×–2×`), and **Frame .png** export.
 - **Two export modes** — download either a universally playable re-encoded MP4 (with audio) or the raw spliced H.264 MP4 bitstream.
-- **Deterministic variation seeds** — shuffle randomness for `jiggle`, `random`, and glitch audio ticks while keeping renders reproducible for the same seed.
+- **Remixable random patterns** — click **Remix pattern** to roll a new random glitch shape and audio texture whenever you want a fresh variation.
 - **Privacy-first** — all media decoding, packet manipulation, audio processing, and encoding stay on your machine.
 
 ## Browser Requirements

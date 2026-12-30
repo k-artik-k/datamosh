@@ -66,13 +66,20 @@ Switch to the **Live** tab for real-time H.264 encoder → decoder datamoshing u
 - **`Melt (M)`**: suppresses automatic keyframes so live motion drags across the current base image.
 - **`Hold (H)`**: replays the last motion P-frame continuously for instant liquid trails.
 - **`Pulse (P)`**: bursts repeated motion P-frames rhythmically.
+- **`Scramble (X)`**: randomly shuffles recent motion P-frames from a rolling 8-frame buffer.
+- **`Burst (C)`**: fires a quick 10-frame motion smear burst on demand.
 - **`Reset (R)` / `Space`**: inserts a clean keyframe to snap back to crisp live video.
+- **`Mirrored` / `Normal`**: flips webcam preview horizontally for natural framing.
+- **`Snap PNG (S)`**: downloads the current glitched canvas frame as a PNG image.
 - **`● Record MP4`**: captures the live datamoshed canvas directly to a downloadable `.mp4`.
 
 ### Keyboard Shortcuts
 | Shortcut | Action |
 | --- | --- |
 | `Delete` / `Backspace` | Remove selected range |
+| `Ctrl+Z` / `Cmd+Z` | Undo range edit |
+| `Ctrl+Y` / `Ctrl+Shift+Z` | Redo range edit |
+| `Ctrl+D` / `Cmd+D` | Duplicate selected range |
 | `ArrowLeft` / `ArrowRight` | Nudge selected range by `0.1s` |
 | `Shift` + `ArrowLeft` / `ArrowRight` | Nudge selected range by `0.5s` |
 | `Escape` | Deselect current range |
@@ -89,6 +96,9 @@ Click the **Range effect** dropdown to browse all 12 effects. The first time you
 | Effect | What It Does | Best Used For |
 | --- | --- | --- |
 | **Classic Melt (Key Drop)** | Drops keyframes inside the range and replaces them with incoming delta frames so the next clip's motion melts across the previous clip's pixels. | Hard cuts between two clips |
+| **Echo Melt (Cut Bloom)** | Drops cut keyframes *and* repeats incoming motion deltas in a burst for explosive transitions. | Punchy high-energy cuts |
+| **Freeze Drift** | Holds pixels nearly frozen while gently leaking real motion frames every few slots. | Dreamy slow melting |
+| **Heartbeat** | Alternates crisp real motion with double-time smear surges on a hypnotic pulse. | Music/beat edits |
 | **Glide (Supermosh)** | Repeats the strongest motion delta frame across the start of the range for smooth liquid trails. | Panning shots, moving subjects |
 | **Bloom (P-Frame Repeat)** | Duplicates the highest-motion delta frame in a sustained burst before resuming. | Explosive smears and drift |
 | **Water Bloom** | Inserts periodic micro-repeats that ripple forward through motion. | Subtle wavy distortion |
@@ -114,31 +124,31 @@ Click the **Range effect** dropdown to browse all 12 effects. The first time you
 
 Clips smaller than the chosen resolution are **never upscaled**.
 
-### Audio
-- **Auto (original / subtle glitch)**: keeps original audio from video clips (resampled cleanly to 48 kHz), creates a subtle ambient glitch bed for silent videos and images, adds a soft thump at cuts, and applies range-locked stutter, bitcrush, and tiny ticks matching each effect's intensity.
+### Audio Style
+Pick from 6 active audio styles (plus `Mute`) and click **Listen** to hear a quick 2.4-second preview right away without rendering video:
+- **Auto (original + subtle FX)**: keeps original video audio (or a soft ambient bed for silent/image clips) with gentle glitch ticks.
+- **Original only (clean)**: leaves real video audio completely untouched with no added glitch FX.
+- **VHS Tape Hiss**: warm analog hiss, slow wobble, muffled dropouts, and tracking crackle.
+- **8-bit Bitcrush**: chunky lo-fi sample-rate hold and gritty digital crunch on ranges.
+- **Dark Sub Drone**: deep pulsing cinematic bass drone with industrial rumble and heavy cut thumps.
+- **Glitch Beat / Stutter**: rhythmic micro-chops, reversed grains, and crisp stereo clicks.
 - **Mute**: exports silent video.
 
 ### Playback Compatibility
 - **Re-encode (plays everywhere)** *(default)*: re-encodes the spliced bitstream once with interleaved 1-second AAC audio chunks so the output plays smoothly in browsers, phones, Discord, Instagram, and desktop players.
 - **Raw H.264 splice (video only)**: skips the final compatibility pass and outputs the raw spliced H.264 MP4 directly. Faster and useful for inspecting pure bitstream glitches in VLC or editing tools, though some players/apps may refuse to seek or play it, and audio is omitted.
 
-### Variation Seed (`Shuffle`)
-A **seed** is just a starting number fed into the app's deterministic random-number generator (`mulberry32`).
-
-- **What it changes**:
-  - Frame jitter offsets in **Jiggle**.
-  - Frame shuffle order in **Random Scramble**.
-  - Subtle background noise grain and high-frequency glitch tick timing/panning in generated **glitch audio**.
-- **What it does NOT change**: predictable effects like `Classic Melt`, `Glide`, `Bloom`, `Water Bloom`, `Stretch`, `Pulse`, `Overlap`, `Reverse`, `Invert Pairs`, or `Kill Big Frames` (aside from any generated audio ticks inside their range).
-- **Why it is useful**:
-  - Click **Shuffle** to roll a brand-new random variation until the glitch feels right.
-  - Because the generator is deterministic, **the same seed + same clips + same ranges always reproduces the exact same output**. Note down the number shown on the button (e.g. `Shuffle (48219)`) if you want to recreate a look later.
+### Random Glitch Look (`Remix pattern`)
+Think of this like shuffling a deck of cards before rendering:
+- Click **Remix pattern** to roll a different random variation for **Jiggle**, **Random Scramble**, and generated glitch audio textures/ticks.
+- Behind the scenes it saves a pattern ID (shown when hovering the button), so rendering again without clicking **Remix pattern** reproduces the exact same result.
+- Deterministic effects like `Classic Melt`, `Echo Melt`, `Glide`, `Bloom`, `Freeze Drift`, `Stretch`, `Heartbeat`, and `Reverse` look the same either way (only audio ticks inside them shift).
 
 ---
 
 ## 6. Exporting & Preview
 
-- After rendering, the preview loops automatically and syncs its playback position to the red playhead on the timeline.
+- After rendering, the preview loops automatically, syncs its playback position to the red playhead on the timeline, and includes a **speed selector** (`0.5×–2×`) plus **Frame .png** to save any single glitched frame.
 - If you tweak any clip, range, or setting after rendering, a clear banner appears with an inline **Re-render** button: `Timeline changed — preview is outdated.`
 - In **Re-encode** mode, you get two download buttons:
   - **Download .mp4**: the universally playable version with audio.
