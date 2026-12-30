@@ -24,7 +24,7 @@ function Flipbook({ frames }: { frames?: string[] }) {
   }, [frames]);
 
   if (!frames || frames.length === 0) {
-    return <div className="pv-empty">preview</div>;
+    return <div className="pv-empty">—</div>;
   }
   return <img className="pv-img" src={frames[idx % frames.length]} alt="" />;
 }
@@ -69,7 +69,7 @@ export function EffectPicker({
   return (
     <div className="effect-picker" ref={ref}>
       <button type="button" className="effect-trigger" onClick={() => setOpen((o) => !o)}>
-        <span>{currentMeta.label}</span>
+        <span>{currentMeta.label.split(' (')[0]}</span>
         <span className="caret">▾</span>
       </button>
 
@@ -88,17 +88,16 @@ export function EffectPicker({
                   setOpen(false);
                 }}
               >
-                {ef.label}
+                {ef.label.split(' (')[0]}
               </button>
             ))}
           </div>
 
           <div className="effect-preview-pane">
             <Flipbook frames={previews[activeMeta.value]} />
-            <div className="pv-title">{activeMeta.label}</div>
-            <div className="pv-desc">{activeMeta.desc}</div>
+            <div className="pv-title">{activeMeta.label.split(' (')[0]}</div>
             {previewsLoading && !previews[activeMeta.value] && (
-              <div className="status">Generating real H.264 previews…</div>
+              <div className="status" style={{ textAlign: 'center' }}>…</div>
             )}
           </div>
         </div>

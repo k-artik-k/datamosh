@@ -247,14 +247,10 @@ export function Timeline({
     <section className="tl-card">
       <div className="tl-head">
         <div className="tl-title-group">
-          <span className="tl-title">
-            Timeline · {formatTime(safeTotal, true)}
-            {cuts.length > 0 ? ` · ${cuts.length} cut${cuts.length === 1 ? '' : 's'}` : ''}
-          </span>
+          <span className="tl-title">{formatTime(safeTotal, true)}</span>
           {dragTip && (
             <span className="tl-live-pill">
-              {formatTime(dragTip.startSec, true)} → {formatTime(dragTip.endSec, true)} (
-              {formatTime(dragTip.endSec - dragTip.startSec, true)})
+              {formatTime(dragTip.startSec, true)} – {formatTime(dragTip.endSec, true)}
             </span>
           )}
         </div>
@@ -308,14 +304,8 @@ export function Timeline({
             </div>
           )}
           {onAutoMosh && (
-            <button
-              type="button"
-              className="icon"
-              disabled={disabled}
-              title="Automatically place tasteful datamosh ranges across your cuts and clips"
-              onClick={onAutoMosh}
-            >
-              Auto-mosh
+            <button type="button" className="icon" disabled={disabled} onClick={onAutoMosh}>
+              Auto
             </button>
           )}
           {uncoveredCut !== undefined && (
@@ -325,11 +315,11 @@ export function Timeline({
               disabled={disabled}
               onClick={() => onAddRange(uncoveredCut, 'classic-melt')}
             >
-              + Melt cut
+              + Cut
             </button>
           )}
           <button type="button" className="icon" disabled={disabled} onClick={() => onAddRange()}>
-            + Add range
+            +
           </button>
         </div>
       </div>
@@ -369,9 +359,7 @@ export function Timeline({
               onAddRange(frac * safeTotal);
             }}
           >
-            {packed.length === 0 && (
-              <span className="tl-hint">Double-click or click “+ Add range”</span>
-            )}
+            {packed.length === 0 && <span className="tl-hint">+</span>}
             {packed.map(({ range: r, lane }) => {
               const leftPct = (r.startSec / safeTotal) * 100;
               const widthPct = Math.max(0.4, ((r.endSec - r.startSec) / safeTotal) * 100);
@@ -467,35 +455,28 @@ export function Timeline({
         </div>
       </div>
 
-      {/* Tiny selected-range hint bar */}
-      <div className="tl-foot">
-        <span className="status">
-          Drag edges to trim · Drag body to move · Click clips to seek · Ctrl+Z undo · Delete removes selected
-        </span>
-        {selectedRangeId && (
-          <div className="tl-foot-actions">
-            {onDuplicateRange && (
-              <button
-                type="button"
-                className="icon"
-                disabled={disabled}
-                title="Duplicate selected range (Ctrl+D)"
-                onClick={() => onDuplicateRange(selectedRangeId)}
-              >
-                Duplicate
-              </button>
-            )}
+      {selectedRangeId && (
+        <div className="tl-foot">
+          {onDuplicateRange && (
             <button
               type="button"
               className="icon"
               disabled={disabled}
-              onClick={() => onRemoveRange(selectedRangeId)}
+              onClick={() => onDuplicateRange(selectedRangeId)}
             >
-              Remove selected
+              Duplicate
             </button>
-          </div>
-        )}
-      </div>
+          )}
+          <button
+            type="button"
+            className="icon"
+            disabled={disabled}
+            onClick={() => onRemoveRange(selectedRangeId)}
+          >
+            Remove
+          </button>
+        </div>
+      )}
     </section>
   );
 }

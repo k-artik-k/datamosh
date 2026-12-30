@@ -555,7 +555,7 @@ export default function App() {
     setError('');
     setProcessing(true);
     setProgress(0.02);
-    setStage('Starting Supermosh engine…');
+    setStage('…');
 
     try {
       const res = await renderSupermosh(
@@ -580,11 +580,7 @@ export default function App() {
       }
       setResult(res);
       setPlayheadSec(0);
-      const dropInfo =
-        res.droppedKeyFrames > 0
-          ? ` · ${res.droppedKeyFrames} keyframe${res.droppedKeyFrames === 1 ? '' : 's'} dropped`
-          : '';
-      setStage(`Done · ${res.width}×${res.height} · ${formatTime(res.durationSec, true)}${dropInfo}`);
+      setStage(`${res.width}×${res.height} · ${formatTime(res.durationSec, true)}${res.droppedKeyFrames > 0 ? ` · −${res.droppedKeyFrames}K` : ''}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setStage('');
@@ -594,15 +590,11 @@ export default function App() {
   };
 
   const selectedRange = ranges.find((r) => r.id === selectedRangeId) ?? null;
-  const activeAudioMeta = AUDIO_STYLES.find((a) => a.value === audioMode) ?? AUDIO_STYLES[0];
 
   return (
     <main className="wrap">
       <header className="top-head">
-        <div>
-          <h1>datamosh</h1>
-          <p>Frame-accurate H.264 packet engine + live WebCodecs mode. Runs locally in your browser.</p>
-        </div>
+        <h1>datamosh</h1>
         <nav className="mode-tabs" aria-label="Mode">
           <button
             type="button"
@@ -625,12 +617,12 @@ export default function App() {
 
       {!supported && (
         <div className="error-box">
-          <pre>WebCodecs is required. Open this page in Chrome, Edge, or Brave.</pre>
+          <pre>WebCodecs required (Chrome, Edge, Brave).</pre>
         </div>
       )}
 
       {tab === 'live' ? (
-        <Suspense fallback={<div className="status">Loading live mode…</div>}>
+        <Suspense fallback={<div className="status">…</div>}>
           <LiveMosh />
         </Suspense>
       ) : (
@@ -662,10 +654,7 @@ export default function App() {
                 e.target.value = '';
               }}
             />
-            <strong>Drop videos or images</strong> or click to browse
-            <div className="status">
-              Images become 8s clips. Pick from 6 audio styles (or auto-generated glitch audio).
-            </div>
+            <strong>Drop videos or images</strong>
           </div>
 
           {clips.length > 0 && (
@@ -753,18 +742,17 @@ export default function App() {
 
           {clips.length > 0 && (
             <div className="preset-strip">
-              <span className="status">Quick style:</span>
               <button type="button" className="icon" disabled={processing} onClick={() => applyPreset('cuts')}>
-                Clean cuts
+                Cuts
               </button>
               <button type="button" className="icon" disabled={processing} onClick={() => applyPreset('vhs')}>
-                VHS chaos
+                VHS
               </button>
               <button type="button" className="icon" disabled={processing} onClick={() => applyPreset('liquid')}>
-                Slow liquid
+                Liquid
               </button>
               <button type="button" className="icon" disabled={processing} onClick={() => applyPreset('stutter')}>
-                Rhythmic stutter
+                Stutter
               </button>
             </div>
           )}
@@ -795,10 +783,7 @@ export default function App() {
           {selectedRange && (
             <fieldset className="range-editor" disabled={processing}>
               <div className="field grow">
-                <label>
-                  Range effect ({formatTime(selectedRange.startSec, true)} →{' '}
-                  {formatTime(selectedRange.endSec, true)})
-                </label>
+                <label>Effect</label>
                 <EffectPicker
                   value={selectedRange.effect}
                   onChange={(effect: MoshEffect) => {
@@ -812,7 +797,7 @@ export default function App() {
               </div>
 
               <div className="field">
-                <label>Intensity ({Math.round(selectedRange.intensity * 100)}%)</label>
+                <label>{Math.round(selectedRange.intensity * 100)}%</label>
                 <input
                   type="range"
                   min={0.1}
@@ -826,7 +811,7 @@ export default function App() {
               </div>
 
               <div className="field tiny">
-                <label>Start (s)</label>
+                <label>Start</label>
                 <input
                   className="dur"
                   type="number"
@@ -845,7 +830,7 @@ export default function App() {
               </div>
 
               <div className="field tiny">
-                <label>End (s)</label>
+                <label>End</label>
                 <input
                   className="dur"
                   type="number"
@@ -863,10 +848,7 @@ export default function App() {
                 />
               </div>
 
-              <label
-                className="toggle-check"
-                title="Inserts a clean H.264 keyframe right where this range ends so glitches stop cleanly instead of bleeding into untouched clips."
-              >
+              <label className="toggle-check">
                 <input
                   type="checkbox"
                   checked={selectedRange.cleanExit !== false}
@@ -882,7 +864,7 @@ export default function App() {
 
           <fieldset className="controls" disabled={processing}>
             <div className="field">
-              <label>Resolution</label>
+              <label>Size</label>
               <select
                 value={maxSize}
                 onChange={(e) => {
@@ -890,19 +872,18 @@ export default function App() {
                   markDirty();
                 }}
               >
-                <option value={480}>480p (fast)</option>
+                <option value={480}>480p</option>
                 <option value={720}>720p</option>
                 <option value={1080}>1080p</option>
               </select>
             </div>
 
             <div className="field audio-field">
-              <label title={activeAudioMeta.desc}>Audio style</label>
+              <label>Audio</label>
               <div className="audio-row">
                 <select
                   value={compatPass ? audioMode : 'mute'}
                   disabled={!compatPass}
-                  title={!compatPass ? 'Raw H.264 splice outputs video only' : activeAudioMeta.desc}
                   onChange={(e) => {
                     setAudioMode(e.target.value as AudioMode);
                     markDirty();
@@ -910,7 +891,7 @@ export default function App() {
                 >
                   {AUDIO_STYLES.map((s) => (
                     <option key={s.value} value={s.value}>
-                      {!compatPass && s.value === 'mute' ? 'Muted (raw splice)' : s.label}
+                      {s.label.split(' (')[0]}
                     </option>
                   ))}
                 </select>
@@ -918,17 +899,16 @@ export default function App() {
                   <button
                     type="button"
                     className="icon"
-                    title="Hear a 2.4s preview of this audio style"
                     onClick={() => previewAudioStyle(audioMode, seed)}
                   >
-                    Listen
+                    ▶
                   </button>
                 )}
               </div>
             </div>
 
             <div className="field">
-              <label>Playback compatibility</label>
+              <label>Output</label>
               <select
                 value={compatPass ? 'clean' : 'raw'}
                 onChange={(e) => {
@@ -936,24 +916,21 @@ export default function App() {
                   markDirty();
                 }}
               >
-                <option value="clean">Re-encode (plays everywhere)</option>
-                <option value="raw">Raw H.264 splice (video only)</option>
+                <option value="clean">Standard</option>
+                <option value="raw">Raw</option>
               </select>
             </div>
 
             <div className="field">
-              <label title="Shuffles random glitch shapes (Jiggle, Scramble) and glitch audio textures. Keep the same pattern to recreate the exact same render.">
-                Random glitch look
-              </label>
+              <label>Variation</label>
               <button
                 type="button"
-                title={`Current pattern ID #${seed}. Click to get a different random result on your next render.`}
                 onClick={() => {
                   setSeed(Math.floor(Math.random() * 99999));
                   markDirty();
                 }}
               >
-                Remix pattern
+                Remix
               </button>
             </div>
           </fieldset>
@@ -964,9 +941,7 @@ export default function App() {
               disabled={clips.length === 0 || processing || !supported}
               onClick={() => void handleRender()}
             >
-              {processing
-                ? 'Rendering…'
-                : `Render MP4${clips.length > 0 ? ` (${formatTime(totalSec, true)})` : ''}`}
+              {processing ? 'Rendering…' : 'Render'}
             </button>
             {clips.length > 0 && !processing && <button onClick={clearAll}>Clear</button>}
             {processing && (
@@ -990,7 +965,7 @@ export default function App() {
             <section className="output">
               {staleResult && (
                 <div className="stale-note">
-                  <span>Timeline changed — preview is outdated.</span>
+                  <span>Outdated</span>
                   <button
                     type="button"
                     className="icon primary"
@@ -1013,12 +988,11 @@ export default function App() {
               />
               <div className="output-foot">
                 <span className="status">
-                  {result.width}×{result.height} · {result.frameCount}f ·{' '}
-                  {(result.mp4Blob.size / 1024 / 1024).toFixed(2)} MB · {result.audioLabel}
+                  {result.width}×{result.height} · {(result.mp4Blob.size / 1024 / 1024).toFixed(2)} MB
                 </span>
                 <div className="dl-group">
                   <select
-                    aria-label="Preview speed"
+                    aria-label="Speed"
                     className="speed-sel"
                     value={playbackRate}
                     onChange={(e) => setPlaybackRate(Number(e.target.value))}
@@ -1028,13 +1002,8 @@ export default function App() {
                     <option value={1.5}>1.5×</option>
                     <option value={2}>2×</option>
                   </select>
-                  <button
-                    type="button"
-                    className="icon"
-                    title="Save current video frame as PNG"
-                    onClick={savePreviewFrame}
-                  >
-                    Frame .png
+                  <button type="button" className="icon" onClick={savePreviewFrame}>
+                    PNG
                   </button>
                   {!result.isRawOnly && (
                     <a
@@ -1042,7 +1011,7 @@ export default function App() {
                       href={result.rawMp4Url}
                       download={`datamosh-raw-${Date.now()}.mp4`}
                     >
-                      Raw splice
+                      Raw
                     </a>
                   )}
                   <a
@@ -1050,7 +1019,7 @@ export default function App() {
                     href={result.mp4Url}
                     download={`datamosh${result.isRawOnly ? '-raw' : ''}-${Date.now()}.mp4`}
                   >
-                    {result.isRawOnly ? 'Download raw .mp4' : 'Download .mp4'}
+                    Download
                   </a>
                 </div>
               </div>
@@ -1058,14 +1027,6 @@ export default function App() {
           )}
         </>
       )}
-
-      <footer className="status">
-        Packet engine adapted from{' '}
-        <a href="https://github.com/supermosh/supermosh.github.io" target="_blank" rel="noreferrer">
-          Supermosh
-        </a>{' '}
-        (GPLv3) · mediabunny + WebCodecs.
-      </footer>
     </main>
   );
 }

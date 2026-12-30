@@ -71,7 +71,7 @@ export default function LiveMosh() {
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const [recUrl, setRecUrl] = useState<string | null>(null);
-  const [status, setStatus] = useState('Choose a camera or video to start real-time H.264 datamoshing.');
+  const [status, setStatus] = useState('');
   const [error, setError] = useState('');
 
   const modeRef = useRef({ melt: false, hold: false, pulse: false, scramble: false, mirror: true });
@@ -98,7 +98,7 @@ export default function LiveMosh() {
           return url;
         });
         recUrlRef.current = url;
-        setStatus(`Saved recording (${(blob.size / 1024 / 1024).toFixed(2)} MB MP4).`);
+        setStatus(`${(blob.size / 1024 / 1024).toFixed(2)} MB`);
       }
     } catch (err) {
       setError(`Could not finalize recording: ${err instanceof Error ? err.message : String(err)}`);
@@ -303,7 +303,7 @@ export default function LiveMosh() {
     frameNumRef.current = 0;
     needKeyRef.current = true;
     setSourceKind(kind);
-    setStatus(`Live · ${w}×${h} @ ${FPS}fps H.264`);
+    setStatus(`${w}×${h}`);
 
     timerRef.current = window.setInterval(() => {
       const enc = encoderRef.current;
@@ -440,10 +440,10 @@ export default function LiveMosh() {
     <section className="live-wrap">
       <div className="live-bar">
         <button type="button" onClick={() => void startCamera()}>
-          Use camera
+          Camera
         </button>
         <button type="button" onClick={() => fileRef.current?.click()}>
-          Load video
+          Video
         </button>
         <input
           ref={fileRef}
@@ -476,70 +476,46 @@ export default function LiveMosh() {
               setHold(false);
               setPulse(false);
               setScramble(false);
-              setStatus('Stopped.');
+              setStatus('');
             }}
           >
             Stop
           </button>
         )}
-        <span className="status" style={{ marginLeft: 'auto' }}>
-          {status}
-        </span>
+        {status && (
+          <span className="status" style={{ marginLeft: 'auto' }}>
+            {status}
+          </span>
+        )}
       </div>
 
       <video ref={videoElRef} muted playsInline style={{ display: 'none' }} />
 
       <div className="live-stage">
         <canvas ref={canvasRef} className={sourceKind === 'none' ? 'live-hidden' : ''} />
-        {sourceKind === 'none' && (
-          <div className="live-empty">
-            Live real-time H.264 encoder → decoder loop. Pick Camera or Load video to trigger melts, smears, and scrambles on the fly.
-          </div>
-        )}
+        {sourceKind === 'none' && <div className="live-empty">Camera / Video</div>}
       </div>
 
       {sourceKind !== 'none' && (
         <div className="live-controls">
-          <button
-            type="button"
-            className={melt ? 'primary' : ''}
-            onClick={() => setMelt((v) => !v)}
-            title="Stops automatic keyframes so motion smears across the current frame"
-          >
-            Melt (M)
+          <button type="button" className={melt ? 'primary' : ''} onClick={() => setMelt((v) => !v)}>
+            Melt
           </button>
-          <button
-            type="button"
-            className={hold ? 'primary' : ''}
-            onClick={() => setHold((v) => !v)}
-            title="Replays the last motion P-frame for liquid trails"
-          >
-            Hold (H)
+          <button type="button" className={hold ? 'primary' : ''} onClick={() => setHold((v) => !v)}>
+            Hold
           </button>
-          <button
-            type="button"
-            className={pulse ? 'primary' : ''}
-            onClick={() => setPulse((v) => !v)}
-            title="Bursts repeated motion P-frames rhythmically"
-          >
-            Pulse (P)
+          <button type="button" className={pulse ? 'primary' : ''} onClick={() => setPulse((v) => !v)}>
+            Pulse
           </button>
           <button
             type="button"
             className={scramble ? 'primary' : ''}
             onClick={() => setScramble((v) => !v)}
-            title="Randomly shuffles recent motion deltas for live chaos"
           >
-            Scramble (X)
+            Scramble
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              cutBurstRef.current = 10;
-            }}
-            title="Fire a quick 10-frame motion burst on demand"
-          >
-            Burst (C)
+          <button type="button" onClick={() => { cutBurstRef.current = 10; }}>
+            Burst
           </button>
           <button
             type="button"
@@ -550,19 +526,18 @@ export default function LiveMosh() {
               cutBurstRef.current = 0;
               needKeyRef.current = true;
             }}
-            title="Insert a clean keyframe to snap back to crisp video"
           >
-            Reset (R)
+            Reset
           </button>
-          <button type="button" onClick={snapPng} title="Save current glitched frame as PNG (S)">
-            Snap PNG
+          <button type="button" onClick={snapPng}>
+            PNG
           </button>
           <button
             type="button"
             className={recording ? 'rec-active' : ''}
             onClick={() => void toggleRecording()}
           >
-            {recording ? `■ Stop (${recSec.toFixed(1)}s)` : '● Record MP4'}
+            {recording ? `■ ${recSec.toFixed(1)}s` : '● Rec'}
           </button>
         </div>
       )}
@@ -580,9 +555,9 @@ export default function LiveMosh() {
         <div className="output">
           <video src={recUrl} controls loop autoPlay playsInline />
           <div className="output-foot">
-            <span className="status">Live recording ready</span>
+            <span className="status">MP4</span>
             <a className="btn-link primary" href={recUrl} download={`datamosh-live-${Date.now()}.mp4`}>
-              Download .mp4
+              Download
             </a>
           </div>
         </div>
